@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listening test — consent</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Jazz mixing study</p>
+    <h1>Before you listen</h1>
+    <section class="card">
+      <p>This listening test is part of a study of how mixing changes the timbre of one jazz performance. Several engineers mixed the same recording. All of them were asked to stay faithful to the ensemble. Some were also given another commercial song as a guide for frequency balance, and some were not.</p>
+      <p>You will hear the unprocessed sum of that performance and two mixes. For each set, you judge which mix sounds more similar to the sum. The test does not ask which mix is better, and it does not play the commercial song.</p>
+      <p>Your answers and the details below stay on this computer. No name is required. You can stop at any time by closing the page. Answers already saved are kept.</p>
+    </section>
+    <form class="card" method="post" action="/consent">
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <label class="block">Age
+        <input name="age" type="number" min="18" max="100" required value="{{ form.age or '' }}">
+      </label>
+      <label class="block">Years of musical study or performance
+        <input name="music_years" type="number" min="0" max="80" step="0.5" required value="{{ form.music_years or '' }}">
+      </label>
+      <label class="block">Years of mixing or audio engineering
+        <input name="mixing_years" type="number" min="0" max="80" step="0.5" required value="{{ form.mixing_years or '' }}">
+      </label>
+      <label class="block">How often do you listen to jazz?
+        <select name="jazz_listening" required>
+          <option value="" disabled {% if not form.jazz_listening %}selected{% endif %}>Choose one</option>
+          {% for value, label in jazz_choices %}
+          <option value="{{ value }}" {% if form.jazz_listening == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="block">Hearing
+        <select name="hearing" required>
+          <option value="" disabled {% if not form.hearing %}selected{% endif %}>Choose one</option>
+          {% for value, label in hearing_choices %}
+          <option value="{{ value }}" {% if form.hearing == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="block">What will you listen on?
+        <select name="playback" required>
+          <option value="" disabled {% if not form.playback %}selected{% endif %}>Choose one</option>
+          {% for value, label in playback_choices %}
+          <option value="{{ value }}" {% if form.playback == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="block">Participant code, if you were given one
+        <input name="participant_code" type="text" maxlength="40" value="{{ form.participant_code or '' }}">
+      </label>
+      <label class="check"><input type="checkbox" name="adult" value="yes" required> I am 18 or older.</label>
+      <label class="check"><input type="checkbox" name="agree" value="yes" required> I have read the description and I agree to take part.</label>
+      <button type="submit">Continue</button>
+    </form>
+  </main>
+</body>
+</html>

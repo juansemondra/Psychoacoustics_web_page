@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thank you</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Jazz mixing study</p>
+    <h1>Thank you</h1>
+    <section class="card">
+      {% if finished %}
+      <p>All five questions are saved. You can close this page.</p>
+      {% else %}
+      <p>Some questions are still open.</p>
+      <a class="button" href="/trial">Return to the questions</a>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

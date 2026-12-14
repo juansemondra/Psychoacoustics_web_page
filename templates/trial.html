@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question {{ number }} of {{ total }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Question {{ number }} of {{ total }}</p>
+    <h1>Which mix is more similar to the Reference?</h1>
+    {% if placeholder %}<p class="banner">Placeholder tones are loaded. Replace them before collecting study answers.</p>{% endif %}
+    {% if repeats %}<p class="hint">A mix from a small folder can appear in more than one question.</p>{% endif %}
+    <form class="card" method="post" action="/trial/{{ number }}">
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <div class="player">
+        <div>
+          <strong>Reference</strong>
+          <div class="hint">Unprocessed sum</div>
+        </div>
+        <button type="button" data-role="ref">Play</button>
+      </div>
+      <div class="player">
+        <div><strong>Mix X</strong></div>
+        <button type="button" data-role="x">Play</button>
+      </div>
+      <div class="player">
+        <div><strong>Mix Y</strong></div>
+        <button type="button" data-role="y">Play</button>
+      </div>
+      <audio data-role="ref" src="{{ media.ref }}" preload="none"></audio>
+      <audio data-role="x" src="{{ media.x }}" preload="none"></audio>
+      <audio data-role="y" src="{{ media.y }}" preload="none"></audio>
+      <input type="hidden" name="played_ref" value="0">
+      <input type="hidden" name="played_x" value="0">
+      <input type="hidden" name="played_y" value="0">
+
+      {% set scales = [
+        ("similarity_overall", "Overall timbre"),
+        ("similarity_tonal", "Tonal balance"),
+        ("similarity_dynamics", "Dynamics"),
+        ("similarity_space", "Spatial image")
+      ] %}
+      {% for field, title in scales %}
+      <fieldset>
+        <legend>{{ title }}</legend>
+        <div class="scale">
+          {% for point in range(1, 11) %}
+          <label><input type="radio" name="{{ field }}" value="{{ point }}" required> {{ point }}</label>
+          {% endfor %}
+        </div>
+        <div class="ends"><span>1 · X much more similar</span><span>10 · Y much more similar</span></div>
+      </fieldset>
+      {% endfor %}
+
+      <fieldset>
+        <legend>The difference that remains sounds like</legend>
+        <label class="choice"><input type="radio" name="attribution" value="ensemble" required> part of the ensemble’s own timbre</label>
+        <label class="choice"><input type="radio" name="attribution" value="production" required> a production change made after the performance</label>
+        <label class="choice"><input type="radio" name="attribution" value="none" required> no clear difference</label>
+      </fieldset>
+      <label class="block">Comment, optional
+        <textarea name="comment" maxlength="2000" placeholder="Tonal balance, dynamics, or the stereo image"></textarea>
+      </label>
+      <p id="gate" class="hint">Play all three recordings, then answer each scale.</p>
+      <button id="submit" type="submit">Save this question</button>
+    </form>
+  </main>
+  <script src="/static/trial.js"></script>
+</body>
+</html>

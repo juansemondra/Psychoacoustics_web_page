@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+data/*.db
+data/secret_key
+audio/**/*.wav
+audio/**/*.mp3
+audio/**/*.flac
+audio/PLACEHOLDERS.txt

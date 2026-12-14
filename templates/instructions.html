@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listening test — instructions</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Instructions</p>
+    <h1>How each question works</h1>
+    {% if placeholder %}<p class="banner">These audio files are placeholders for trying the pages. Replace them before collecting study answers.</p>{% endif %}
+    <section class="card">
+      <ol class="steps">
+        <li>There are five questions. Each one plays three recordings of the same bars: the unprocessed sum, labeled Reference, and two mixes, labeled X and Y.</li>
+        <li>You will not be told which mix was made with the other song as a spectral target.</li>
+        <li>Set a comfortable volume on the Reference the first time, then leave the volume alone.</li>
+        <li>A rating of 1 means mix X is much more similar to the Reference. A rating of 10 means mix Y is much more similar to the Reference.</li>
+        <li>Judge timbre. The question is similarity, not preference.</li>
+      </ol>
+      {% if repeats %}<p class="hint">Fewer than five mixes are in one of the folders, so a mix can appear in more than one question.</p>{% endif %}
+      {% if not library.ready %}
+      <h2>Audio still to add</h2>
+      <ul>
+        {% for item in library.errors %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+      <p class="hint">You can answer the two checks below now. The questions themselves open once the files are in place.</p>
+      {% endif %}
+    </section>
+
+    {% if passed %}
+    <section class="card">
+      <p>The instruction checks are already saved.</p>
+      <a class="button" href="/trial">Go to the questions</a>
+    </section>
+    {% else %}
+    <form class="card" method="post" action="/instructions">
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <fieldset>
+        <legend>Check 1. In each question, how many recordings will you hear?</legend>
+        <label class="choice"><input type="radio" name="heard" value="one" {% if answers.heard == 'one' %}checked{% endif %}> One</label>
+        <label class="choice"><input type="radio" name="heard" value="two" {% if answers.heard == 'two' %}checked{% endif %}> Two</label>
+        <label class="choice"><input type="radio" name="heard" value="three" {% if answers.heard == 'three' %}checked{% endif %}> Three: the Reference and two mixes</label>
+      </fieldset>
+      <fieldset>
+        <legend>Check 2. On the similarity scale, a rating of 1 means:</legend>
+        <label class="choice"><input type="radio" name="scale" value="y" {% if answers.scale == 'y' %}checked{% endif %}> Mix Y is much more similar to the Reference</label>
+        <label class="choice"><input type="radio" name="scale" value="x" {% if answers.scale == 'x' %}checked{% endif %}> Mix X is much more similar to the Reference</label>
+        <label class="choice"><input type="radio" name="scale" value="same" {% if answers.scale == 'same' %}checked{% endif %}> The two mixes are identical</label>
+      </fieldset>
+      <button type="submit">Continue</button>
+    </form>
+    {% endif %}
+  </main>
+</body>
+</html>

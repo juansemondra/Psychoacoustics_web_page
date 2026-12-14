@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio files needed</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Listening test</p>
+    <h1>The questions need the excerpts</h1>
+    <section class="card">
+      <p>Put 48 kHz stereo WAV files, already loudness-matched and cut to the same bars, in these folders:</p>
+      <ul>
+        <li><code>audio/sum/sum.wav</code> — the unprocessed sum</li>
+        <li><code>audio/no_ref/no_ref_01.wav</code> — mixes with no spectral target</li>
+        <li><code>audio/with_ref/with_ref_01.wav</code> — mixes that used the other song as a spectral target</li>
+      </ul>
+      <p>Continue the numbering at <code>02</code>, <code>03</code>, and so on. Five files in each mix folder lets every question use a different mix.</p>
+      {% if library.errors %}
+      <ul>{% for item in library.errors %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if library.ignored %}
+      <p class="hint">These files are in the folders but the names do not match, so they are not played:</p>
+      <ul>{% for item in library.ignored %}<li><code>{{ item }}</code></li>{% endfor %}</ul>
+      {% endif %}
+      <a class="button" href="/trial">Check again</a>
+    </section>
+  </main>
+</body>
+</html>
