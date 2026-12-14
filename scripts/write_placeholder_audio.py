@@ -1,6 +1,7 @@
 """Short tones so the listening pages can be clicked through before the real excerpts exist.
 
-Delete audio/**/*.wav and audio/PLACEHOLDERS.txt before a real session.
+The files are named placeholder_ so they are not part of a real session.
+Delete them and PLACEHOLDERS.txt before collecting study answers.
 """
 
 from __future__ import annotations
@@ -32,12 +33,12 @@ def tone(path: Path, frequency: float, pan: float) -> None:
 
 
 def main() -> None:
-    tone(ROOT / "audio" / "sum" / "sum.wav", 220, 0)
+    tone(ROOT / "unprocessed" / "placeholder_sum.wav", 220, 0)
     for index in range(1, 6):
-        tone(ROOT / "audio" / "no_ref" / f"no_ref_{index:02d}.wav", 280 + index * 15, -0.3)
-        tone(ROOT / "audio" / "with_ref" / f"with_ref_{index:02d}.wav", 360 + index * 20, 0.3)
-    (ROOT / "audio" / "PLACEHOLDERS.txt").write_text(
-        "Generated tones for trying the pages. Delete this file and the wavs before the study.\n",
+        tone(ROOT / "mixednoreference" / f"placeholder_no_ref_{index:02d}.wav", 280 + index * 15, -0.3)
+        tone(ROOT / "mixedwithreference" / f"placeholder_with_ref_{index:02d}.wav", 360 + index * 20, 0.3)
+    (ROOT / "PLACEHOLDERS.txt").write_text(
+        "Generated tones for trying the pages. Delete this file and the placeholder wavs before the study.\n",
         encoding="utf-8",
     )
     print("Wrote placeholder excerpts")

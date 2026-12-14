@@ -10,6 +10,7 @@
   <main>
     <p class="eyebrow">Jazz mixing study</p>
     <h1>Thank you</h1>
+    {% if storage_warning %}<p class="banner">{{ storage_warning }}</p>{% endif %}
     <section class="card">
       {% if finished %}
       <p>All five questions are saved. You can close this page.</p>

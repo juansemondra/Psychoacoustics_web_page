@@ -19,9 +19,10 @@ class TrialPlan:
 
 
 def assign_trials(library: Library, rng: random.Random | None = None, count: int = 5) -> list[TrialPlan]:
-    if not library.ready or library.sum_file is None:
+    if not library.ready:
         raise ValueError("The audio folders are not ready.")
     rng = rng or random.Random()
+    reference = rng.choice(library.unprocessed)
     used: set[tuple[str, str]] = set()
     plans: list[TrialPlan] = []
     combinations = max(len(library.no_ref) * len(library.with_ref), 1)
@@ -44,7 +45,7 @@ def assign_trials(library: Library, rng: random.Random | None = None, count: int
         plans.append(
             TrialPlan(
                 trial_index=index,
-                sum_file=library.sum_file.name,
+                sum_file=reference.name,
                 x_file=x_file,
                 x_condition=x_condition,
                 y_file=y_file,

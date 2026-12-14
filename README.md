@@ -11,23 +11,23 @@ python app.py
 
 Open http://127.0.0.1:8742
 
-Responses are stored in `data/listening.db`. Download them at http://127.0.0.1:8742/export.csv while the page is running.
+On this computer, responses are stored in `data/listening.db`. Download them at http://127.0.0.1:8742/export.csv while the page is running.
 
-## File names
+## Where to put the tracks
 
-Use 48 kHz stereo WAV, cut to the same bars, already loudness-matched to the unprocessed sum (the analyzer does that gain match).
+Drop the excerpts into these folders. The file name does not matter. Every audio file in a folder joins the draw, and each listener gets a fresh random set. One unprocessed file is chosen for that listener and used in all five questions. Mix X and mix Y swap at random, and the page never shows which brief a mix came from.
 
 ```
-audio/sum/sum.wav
-audio/no_ref/no_ref_01.wav
-audio/no_ref/no_ref_02.wav
-audio/with_ref/with_ref_01.wav
-audio/with_ref/with_ref_02.wav
+unprocessed/              the unprocessed sum
+mixednoreference/         mixes with no spectral target
+mixedwithreference/       mixes that used the other song as a spectral target
 ```
 
-`no_ref` is a mix made with the faithfulness brief only. `with_ref` is a mix that also used the other commercial song as a spectral target. Number from `01` upward with at least two digits. Five files in each mix folder lets the five questions use five different mixes. With fewer files, a mix can be drawn again, and the page says so.
+WAV, MP3, M4A, FLAC, AIFF, and OGG are accepted. Use the same bars in every file, already loudness-matched. Five files in each mix folder lets the five questions use five different mixes. With fewer, a mix can appear twice and the page says so.
 
-Files whose names do not match are ignored.
+Each exact file is transferred once. The browser keeps it, so the reference is not downloaded again on later questions, and a repeated mix is not downloaded again either. The next question’s new files start loading only after the current three have buffered, so they do not compete with the clip being heard. Replacing a file changes its address, and listeners then receive the new one.
+
+Keep each file under about 4 MB. A 20-second, 48 kHz, 16-bit stereo WAV is about 3.8 MB, which Vercel can send. A 24-bit file of that length is larger than the response limit.
 
 To click through the pages before the real excerpts exist:
 
@@ -35,7 +35,19 @@ To click through the pages before the real excerpts exist:
 python scripts/write_placeholder_audio.py
 ```
 
-That writes short tones and `audio/PLACEHOLDERS.txt`. The page shows a warning while that file is present. Delete the tones and the marker before anyone takes the test for the study.
+That writes short tones named `placeholder_…` and `PLACEHOLDERS.txt`. The page shows a warning while that marker is present. Those files are ignored by git. Delete them before collecting study answers.
+
+## Deploy on Vercel
+
+The app is a Flask entrypoint named `app` in `app.py`, which Vercel runs as one Python function. Python 3.14 is set in `.python-version`.
+
+1. Commit the real excerpts in the three folders and push the repo. Files that are not in the Git commit are not on the deployed site.
+2. In Vercel, import the repository. The Flask preset is detected from `requirements.txt`. No build command and no output directory.
+3. In Project Settings → Environment Variables, set `SECRET_KEY` to a long random string. This keeps a listener’s session intact across requests.
+4. In the project Storage tab, create a Neon Postgres database. Vercel adds `POSTGRES_URL`. Redeploy after it appears. Without that variable the site still opens, but answers are discarded when the function sleeps.
+5. Open the deployment URL. Answers download from `/export.csv` on that same URL.
+
+From this folder, after `npx vercel login`, `npx vercel` creates the project and `npx vercel --prod` publishes it.
 
 ## What a listener does
 

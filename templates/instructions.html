@@ -10,6 +10,7 @@
   <main>
     <p class="eyebrow">Instructions</p>
     <h1>How each question works</h1>
+    {% if storage_warning %}<p class="banner">{{ storage_warning }}</p>{% endif %}
     {% if placeholder %}<p class="banner">These audio files are placeholders for trying the pages. Replace them before collecting study answers.</p>{% endif %}
     <section class="card">
       <ol class="steps">

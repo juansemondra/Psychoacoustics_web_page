@@ -10,6 +10,7 @@
   <main>
     <p class="eyebrow">Question {{ number }} of {{ total }}</p>
     <h1>Which mix is more similar to the Reference?</h1>
+    {% if storage_warning %}<p class="banner">{{ storage_warning }}</p>{% endif %}
     {% if placeholder %}<p class="banner">Placeholder tones are loaded. Replace them before collecting study answers.</p>{% endif %}
     {% if repeats %}<p class="hint">A mix from a small folder can appear in more than one question.</p>{% endif %}
     <form class="card" method="post" action="/trial/{{ number }}">
@@ -29,9 +30,10 @@
         <div><strong>Mix Y</strong></div>
         <button type="button" data-role="y">Play</button>
       </div>
-      <audio data-role="ref" src="{{ media.ref }}" preload="none"></audio>
-      <audio data-role="x" src="{{ media.x }}" preload="none"></audio>
-      <audio data-role="y" src="{{ media.y }}" preload="none"></audio>
+      <audio data-role="ref" src="{{ media.ref }}" preload="auto"></audio>
+      <audio data-role="x" src="{{ media.x }}" preload="auto"></audio>
+      <audio data-role="y" src="{{ media.y }}" preload="auto"></audio>
+      <script type="application/json" id="next-media">{{ next_media | tojson }}</script>
       <input type="hidden" name="played_ref" value="0">
       <input type="hidden" name="played_x" value="0">
       <input type="hidden" name="played_y" value="0">

@@ -6,7 +6,6 @@ import csv
 import io
 import os
 import random
-import secrets
 import threading
 import webbrowser
 from pathlib import Path
@@ -16,18 +15,19 @@ from flask import Flask, abort, redirect, render_template, request, send_file, s
 from listening.assign import assign_trials, with_ref_score
 from listening.db import (
     create_participant,
+    database_path,
     export_rows,
     init_db,
     insert_plan,
     mark_comprehension,
     participant,
     save_response,
+    storage_warning,
     trial,
 )
-from listening.library import scan
+from listening.library import file_token, folder_for, resolve_token, scan
 
 ROOT = Path(__file__).resolve().parent
-AUDIO = ROOT / "audio"
 DATA = ROOT / "data"
 DB_PATH = DATA / "listening.db"
 TRIAL_COUNT = 5
@@ -67,9 +67,15 @@ SCALE_FIELDS = (
 
 
 def create_app() -> Flask:
+    global DB_PATH
+    DB_PATH = database_path(DATA / "listening.db")
     app = Flask(__name__)
     app.secret_key = _secret_key()
     init_db(DB_PATH)
+
+    @app.context_processor
+    def _storage_banner():
+        return {"storage_warning": storage_warning()}
 
     @app.errorhandler(_NeedRedirect)
     def _redirect(exc: _NeedRedirect):
@@ -130,7 +136,7 @@ def create_app() -> Flask:
     @app.get("/instructions")
     def instructions():
         person = _require_participant()
-        library = scan(AUDIO)
+        library = scan(ROOT)
         return render_template(
             "instructions.html",
             passed=bool(person["comprehension_passed"]),
@@ -151,7 +157,7 @@ def create_app() -> Flask:
             "scale": request.form.get("scale", ""),
         }
         if answers["heard"] != "three" or answers["scale"] != "x":
-            library = scan(AUDIO)
+            library = scan(ROOT)
             return render_template(
                 "instructions.html",
                 passed=False,
@@ -170,7 +176,7 @@ def create_app() -> Flask:
         person = _require_ready()
         first = trial(DB_PATH, person["id"], 1)
         if first is None:
-            library = scan(AUDIO)
+            library = scan(ROOT)
             return render_template("need_audio.html", library=library, placeholder=_placeholders()), 409
         for index in range(1, TRIAL_COUNT + 1):
             row = trial(DB_PATH, person["id"], index)
@@ -185,7 +191,7 @@ def create_app() -> Flask:
             abort(404)
         row = trial(DB_PATH, person["id"], number)
         if row is None:
-            library = scan(AUDIO)
+            library = scan(ROOT)
             return render_template("need_audio.html", library=library, placeholder=_placeholders()), 409
         for earlier_index in range(1, number):
             earlier = trial(DB_PATH, person["id"], earlier_index)
@@ -193,15 +199,17 @@ def create_app() -> Flask:
                 return redirect(url_for("next_trial"))
         if row["submitted_at"] is not None:
             return render_template("saved.html", number=number, last=number == TRIAL_COUNT)
+        media, upcoming = _page_media(person["id"], number, row)
         return render_template(
             "trial.html",
             trial=row,
-            media=_media_urls(row),
+            media=media,
+            next_media=upcoming,
             number=number,
             total=TRIAL_COUNT,
             error="",
             placeholder=_placeholders(),
-            repeats=_will_repeat(scan(AUDIO)),
+            repeats=_will_repeat(scan(ROOT)),
         )
 
     @app.post("/trial/<int:number>")
@@ -214,15 +222,17 @@ def create_app() -> Flask:
             return redirect(url_for("next_trial"))
         parsed, error = _parse_trial(request.form)
         if error:
+            media, upcoming = _page_media(person["id"], number, row)
             return render_template(
                 "trial.html",
                 trial=row,
-                media=_media_urls(row),
+                media=media,
+                next_media=upcoming,
                 number=number,
                 total=TRIAL_COUNT,
                 error=error,
                 placeholder=_placeholders(),
-                repeats=_will_repeat(scan(AUDIO)),
+                repeats=_will_repeat(scan(ROOT)),
             ), 400
         save_response(DB_PATH, person["id"], number, parsed)
         if number == TRIAL_COUNT:
@@ -236,17 +246,14 @@ def create_app() -> Flask:
 
     @app.get("/media/<token>")
     def media(token: str):
-        item = session.get("media", {}).get(token)
-        if not item:
+        path = resolve_token(ROOT, token, app.secret_key)
+        if path is None:
             abort(404)
-        kind = item["kind"]
-        filename = item["filename"]
-        if kind not in {"sum", "no_ref", "with_ref"} or "/" in filename or ".." in filename:
-            abort(404)
-        path = (AUDIO / kind / filename).resolve()
-        if path.parent != (AUDIO / kind).resolve() or not path.is_file():
-            abort(404)
-        return send_file(path, mimetype="audio/wav", conditional=True)
+        response = send_file(path, conditional=True, max_age=31_536_000)
+        # The address already identifies this exact file, so the browser can keep it
+        # and skip the download on the next question.
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
     @app.get("/export.csv")
     def export_csv():
@@ -367,7 +374,7 @@ def _require_ready():
 
 
 def _ensure_plan(participant_id: int) -> None:
-    library = scan(AUDIO)
+    library = scan(ROOT)
     if not library.ready:
         return
     insert_plan(DB_PATH, participant_id, assign_trials(library, random.Random(), TRIAL_COUNT))
@@ -379,29 +386,41 @@ def _will_repeat(library) -> bool:
     return len(library.no_ref) < TRIAL_COUNT or len(library.with_ref) < TRIAL_COUNT
 
 
+def _issue(kind: str, filename: str) -> str:
+    path = ROOT / folder_for(kind) / filename
+    return url_for("media", token=file_token(kind, path, app.secret_key))
+
+
 def _media_urls(row) -> dict[str, str]:
-    """Opaque addresses so the page does not reveal which mix used the reference."""
-    session["media"] = {}
-    session.modified = True
-
-    def issue(kind: str, filename: str) -> str:
-        token = secrets.token_urlsafe(12)
-        session["media"][token] = {"kind": kind, "filename": filename}
-        session.modified = True
-        return url_for("media", token=token)
-
+    """Same file always gets the same address, so the browser downloads it once."""
     return {
-        "ref": issue("sum", row["sum_file"]),
-        "x": issue(row["x_condition"], row["x_file"]),
-        "y": issue(row["y_condition"], row["y_file"]),
+        "ref": _issue("sum", row["sum_file"]),
+        "x": _issue(row["x_condition"], row["x_file"]),
+        "y": _issue(row["y_condition"], row["y_file"]),
     }
 
 
+def _page_media(participant_id: int, number: int, row) -> tuple[dict[str, str], list[str]]:
+    media = _media_urls(row)
+    upcoming: list[str] = []
+    if number < TRIAL_COUNT:
+        following = trial(DB_PATH, participant_id, number + 1)
+        if following is not None:
+            current = set(media.values())
+            upcoming = [url for url in _media_urls(following).values() if url not in current]
+    return media, upcoming
+
+
 def _placeholders() -> bool:
-    return (AUDIO / "PLACEHOLDERS.txt").is_file()
+    return (ROOT / "PLACEHOLDERS.txt").is_file()
 
 
 def _secret_key() -> str:
+    configured = os.environ.get("SECRET_KEY", "").strip()
+    if configured:
+        return configured
+    if os.environ.get("VERCEL"):
+        return "set-SECRET_KEY-in-the-vercel-project-settings"
     DATA.mkdir(parents=True, exist_ok=True)
     path = DATA / "secret_key"
     if path.is_file():
@@ -411,8 +430,10 @@ def _secret_key() -> str:
     return key
 
 
+app = create_app()
+
+
 def main() -> None:
-    app = create_app()
     url = "http://127.0.0.1:8742"
     if os.environ.get("OPEN_BROWSER", "1") != "0":
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

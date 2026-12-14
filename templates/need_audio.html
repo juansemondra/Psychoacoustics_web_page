@@ -11,13 +11,14 @@
     <p class="eyebrow">Listening test</p>
     <h1>The questions need the excerpts</h1>
     <section class="card">
-      <p>Put 48 kHz stereo WAV files, already loudness-matched and cut to the same bars, in these folders:</p>
+      {% if storage_warning %}<p class="banner">{{ storage_warning }}</p>{% endif %}
+      <p>Drop the finished excerpts into these three folders. Any audio file in a folder is included, and each listener gets a random draw. Use the same bars in every file, already loudness-matched. WAV, MP3, M4A, FLAC, AIFF, and OGG are accepted.</p>
       <ul>
-        <li><code>audio/sum/sum.wav</code> — the unprocessed sum</li>
-        <li><code>audio/no_ref/no_ref_01.wav</code> — mixes with no spectral target</li>
-        <li><code>audio/with_ref/with_ref_01.wav</code> — mixes that used the other song as a spectral target</li>
+        <li><code>unprocessed/</code> — the unprocessed sum. One file is chosen for each listener and kept for all five questions.</li>
+        <li><code>mixednoreference/</code> — mixes made with no spectral target.</li>
+        <li><code>mixedwithreference/</code> — mixes that used the other song as a spectral target.</li>
       </ul>
-      <p>Continue the numbering at <code>02</code>, <code>03</code>, and so on. Five files in each mix folder lets every question use a different mix.</p>
+      <p>Five files in each mix folder lets every question use a different mix. On Vercel, commit the files and redeploy. Keep each file under about 4 MB (a 20-second, 48 kHz, 16-bit stereo WAV is about 3.8 MB) so the page can send it.</p>
       {% if library.errors %}
       <ul>{% for item in library.errors %}<li>{{ item }}</li>{% endfor %}</ul>
       {% endif %}

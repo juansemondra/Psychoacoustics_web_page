@@ -2,9 +2,12 @@
 __pycache__/
 *.pyc
 .DS_Store
+.vercel/
 data/*.db
 data/secret_key
 audio/**/*.wav
 audio/**/*.mp3
 audio/**/*.flac
 audio/PLACEHOLDERS.txt
+PLACEHOLDERS.txt
+**/placeholder_*.wav

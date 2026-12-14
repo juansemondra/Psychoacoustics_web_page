@@ -48,3 +48,19 @@ audios.forEach((audio) => {
 });
 
 update();
+
+const nextNode = document.querySelector("#next-media");
+const nextUrls = nextNode ? JSON.parse(nextNode.textContent) : [];
+let prefetched = false;
+
+function prefetchNext() {
+  if (prefetched || !nextUrls.length) return;
+  if (!audios.every((audio) => audio.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA)) return;
+  prefetched = true;
+  nextUrls.forEach((url) => {
+    fetch(url, { cache: "force-cache", credentials: "same-origin" }).catch(() => {});
+  });
+}
+
+audios.forEach((audio) => audio.addEventListener("canplaythrough", prefetchNext));
+prefetchNext();
