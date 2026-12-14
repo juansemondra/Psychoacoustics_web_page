@@ -1,8 +1,8 @@
 """Answers are stored in SQLite on this computer, and in Postgres on Vercel.
 
 Vercel does not keep a file written by the function. Connect a Postgres
-database (Neon, from the Vercel Storage tab) and the POSTGRES_URL or
-DATABASE_URL variable is picked up automatically.
+database (Neon, from the Vercel Storage tab) and DATABASE_URL is picked up
+automatically. DATABASE_URL_UNPOOLED and the POSTGRES_* names are accepted too.
 """
 
 from __future__ import annotations
@@ -92,8 +92,41 @@ class Row(dict):
     """A mapping row, so both databases can be read with row['column']."""
 
 
+# Neon marks DATABASE_URL as the usual connection. The others are the same
+# database without the pooler, plus the older Vercel Postgres names.
+_DATABASE_URL_NAMES = (
+    "DATABASE_URL",
+    "DATABASE_URL_UNPOOLED",
+    "POSTGRES_URL",
+    "POSTGRES_URL_NON_POOLING",
+)
+
+
+def _load_local_env() -> None:
+    """Read a local .env without replacing variables Vercel already set."""
+    path = Path(__file__).resolve().parent.parent / ".env"
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key or key in os.environ:
+            continue
+        os.environ[key] = value.strip().strip('"').strip("'")
+
+
+_load_local_env()
+
+
 def postgres_url() -> str:
-    return (os.environ.get("POSTGRES_URL") or os.environ.get("DATABASE_URL") or "").strip()
+    for name in _DATABASE_URL_NAMES:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return ""
 
 
 def database_path(default: Path) -> Path:
@@ -108,8 +141,8 @@ def storage_warning() -> str:
     if postgres_url() or not os.environ.get("VERCEL"):
         return ""
     return (
-        "This deployment has no POSTGRES_URL yet, so answers disappear when the server sleeps. "
-        "Connect a Neon Postgres database in the Vercel project before collecting study data."
+        "This deployment has no DATABASE_URL yet, so answers disappear when the server sleeps. "
+        "Connect the Neon database in the Vercel project, then redeploy, before collecting study data."
     )
 
 
@@ -291,7 +324,7 @@ def _postgres():
 
     parsed = urlparse(postgres_url())
     if parsed.scheme not in {"postgres", "postgresql"}:
-        raise ValueError("POSTGRES_URL must start with postgres:// or postgresql://")
+        raise ValueError("The Neon database URL must start with postgres:// or postgresql://")
     kwargs = {
         "user": unquote(parsed.username or ""),
         "password": unquote(parsed.password or ""),

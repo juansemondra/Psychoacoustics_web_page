@@ -44,7 +44,7 @@ The app is a Flask entrypoint named `app` in `app.py`, which Vercel runs as one 
 1. Commit the real excerpts in the three folders and push the repo. Files that are not in the Git commit are not on the deployed site.
 2. In Vercel, import the repository. The Flask preset is detected from `requirements.txt`. No build command and no output directory.
 3. In Project Settings → Environment Variables, set `SECRET_KEY` to a long random string. This keeps a listener’s session intact across requests.
-4. In the project Storage tab, create a Neon Postgres database. Vercel adds `POSTGRES_URL`. Redeploy after it appears. Without that variable the site still opens, but answers are discarded when the function sleeps.
+4. Connect the Neon database with the connection name left blank. Neon supplies `DATABASE_URL`. Redeploy after it appears. Without that variable the site still opens, but answers are discarded when the function sleeps. The password stays in Vercel’s environment, not in this repository.
 5. Open the deployment URL. Answers download from `/export.csv` on that same URL.
 
 From this folder, after `npx vercel login`, `npx vercel` creates the project and `npx vercel --prod` publishes it.
